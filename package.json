@@ -1,0 +1,24 @@
+{
+  "name": "voice-sql-bi-analyst",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vox: a voice-first SQL & BI analyst. Ask questions out loud, get guarded read-only SQL, auto-charts and spoken answers.",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace apps/api",
+    "dev:web": "npm run dev --workspace apps/web",
+    "db:migrate": "npm run db:migrate --workspace apps/api",
+    "seed": "npm run seed --workspace apps/api",
+    "eval": "npm run eval --workspace apps/api",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
