@@ -1,0 +1,97 @@
+# Full stack in one command:
+#   cp .env.example .env   # then set JWT_SECRET, POSTGRES_PASSWORD and SEED_PASSWORD
+#   docker compose up --build
+# Open http://localhost:3700. Demo data + demo users (idempotent, skips existing data):
+#   docker compose --profile seed run --rm seed
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  image: vox-api:local
+  restart: unless-stopped
+  environment: &backend-env
+    NODE_ENV: production
+    DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/voicebi
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    PORT: 4700
+    CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3700}
+    # The UI is served over plain HTTP on localhost by default.
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+    RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+    AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+    QUERY_RATE_LIMIT_PER_MINUTE: ${QUERY_RATE_LIMIT_PER_MINUTE:-30}
+    STATEMENT_TIMEOUT_MS: ${STATEMENT_TIMEOUT_MS:-5000}
+    MAX_RESULT_ROWS: ${MAX_RESULT_ROWS:-500}
+    NL_PROVIDER: ${NL_PROVIDER:-semantic}
+    LLM_BASE_URL: ${LLM_BASE_URL:-}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: voicebi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d voicebi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["node", "dist/db/migrate.js"]
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *backend
+    ports:
+      - "4700:4700"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  seed:
+    <<: *backend
+    profiles: ["seed"]
+    restart: "no"
+    command: ["node", "dist/scripts/seed.js"]
+    environment:
+      <<: *backend-env
+      SEED_PASSWORD: ${SEED_PASSWORD:?set SEED_PASSWORD in .env}
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: vox-web:local
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      API_UPSTREAM: http://api:4700
+    ports:
+      - "3700:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
