@@ -11,7 +11,7 @@
     "dev:api": "npm run dev --workspace apps/api",
     "dev:web": "npm run dev --workspace apps/web",
     "db:migrate": "npm run db:migrate --workspace apps/api",
-    "seed": "npm run seed --workspace apps/api",
+    "seed": "npm run seed --workspace apps/api --",
     "eval": "npm run eval --workspace apps/api",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
