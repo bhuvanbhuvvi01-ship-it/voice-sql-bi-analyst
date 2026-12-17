@@ -17,11 +17,14 @@ function trim(n: number) {
   return n >= 100 ? n.toFixed(0) : n.toFixed(1).replace(/\.0$/, '');
 }
 
-const human = (name: string) => name.replace(/_/g, ' ');
+const human = (name: string) => name.replace(/^pct_/, 'percent ').replace(/_/g, ' ');
 
 function fmtValue(field: ChartField, v: unknown): string {
   if (v === null || v === undefined) return 'nothing';
-  if (field.kind === 'number' && typeof v === 'number') return formatNumber(v, CURRENCY.test(field.name));
+  if (field.kind === 'number' && typeof v === 'number') {
+    if (/^pct_/.test(field.name)) return `${v.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+    return formatNumber(v, CURRENCY.test(field.name));
+  }
   if (field.kind === 'date') {
     const d = new Date(String(v).length === 10 ? `${String(v)}T00:00:00Z` : String(v));
     if (!Number.isNaN(d.getTime())) return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: String(v).endsWith('-01') ? undefined : 'numeric', timeZone: 'UTC' });
