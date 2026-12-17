@@ -1,0 +1,34 @@
+flowchart LR
+  subgraph Browser["Browser (React + Vite)"]
+    MIC["Mic button<br/>SpeechRecognition<br/>(interim results)"]
+    UI["Answer card<br/>charts · table · SQL panel"]
+    TTS["SpeechSynthesis<br/>spoken summary"]
+  end
+  subgraph Web["web (nginx, $PORT)"]
+    STATIC["Static SPA"]
+    PROXY["/api reverse proxy<br/>same-origin cookie"]
+  end
+  subgraph API["api (Fastify, $PORT)"]
+    AUTH["JWT cookie auth · RBAC<br/>Zod validation · rate limits"]
+    NL["NL→SQL providers<br/>semantic parser | OpenAI-compatible"]
+    GUARD["SQL guard<br/>AST allow-lists · masking rules"]
+    EXEC["Executor<br/>READ ONLY txn · statement_timeout<br/>SET LOCAL ROLE voicebi_reader"]
+    POST["Masking · chart choice<br/>spoken summary"]
+  end
+  subgraph PG["PostgreSQL"]
+    APPDB[("public schema<br/>users · history · saved<br/>dashboards · policies · synonyms")]
+    RETAIL[("retail schema<br/>customers · orders · items<br/>products · regions · targets")]
+  end
+  LLM["Optional LLM endpoint<br/>(OpenAI-compatible)"]
+
+  MIC -->|transcript| UI
+  UI -->|fetch /api| PROXY
+  PROXY --> AUTH
+  AUTH --> NL
+  NL -.->|optional| LLM
+  NL --> GUARD --> EXEC
+  EXEC -->|read-only role| RETAIL
+  EXEC --> POST --> UI
+  AUTH --> APPDB
+  UI --> TTS
+  STATIC --> UI

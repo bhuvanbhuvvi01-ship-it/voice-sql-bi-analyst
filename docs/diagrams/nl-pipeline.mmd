@@ -1,0 +1,14 @@
+flowchart TD
+  Q["Spoken / typed question<br/>“top 5 products by revenue this year”"] --> N["Normalise<br/>numbers, $5k, ISO dates,<br/>speech slips (buy → by)"]
+  N --> C["Claim phrases<br/>comparisons · time ranges · grains<br/>top-N · superlatives · adjectives"]
+  C --> L["Lexicon match (longest n-gram)<br/>tables · columns · measures · sampled values<br/>admin synonyms · fuzzy for misheard words"]
+  L --> K["Keywords<br/>aggregates · by/per · negation · vs · %"]
+  K --> P["Query plan<br/>measures · dimensions · filters<br/>HAVING · order · limit"]
+  P --> G["Grain & joins<br/>fan-out-safe grain per measure<br/>FK-graph paths (many-to-one)"]
+  G --> S["Render PostgreSQL<br/>+ interpretation + explanation"]
+  S --> V{"SQL guard"}
+  V -- "rejected" --> R["400 SQL_REJECTED<br/>rule + recorded in history"]
+  V -- "canonical SQL + outer LIMIT" --> X["READ ONLY transaction<br/>statement_timeout · read-only role"]
+  X --> M["Mask PII by result provenance"]
+  M --> CH["Pick chart from result shape<br/>KPI · line · bar · scatter · table"]
+  CH --> SP["Summary sentence → SpeechSynthesis"]
