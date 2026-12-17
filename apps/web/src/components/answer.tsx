@@ -317,7 +317,7 @@ export function AnswerCard({
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-          <span>{answer.rowCount.toLocaleString()} rows</span>
+          <span>{answer.rowCount.toLocaleString()} {answer.rowCount === 1 ? 'row' : 'rows'}</span>
           <span>{answer.durationMs} ms</span>
           {answer.provider && <span>via {answer.provider === 'semantic' ? 'offline semantic parser' : answer.provider}</span>}
           {answer.confidence !== null && <span>confidence {Math.round(answer.confidence * 100)}%</span>}
